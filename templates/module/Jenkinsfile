@@ -1,0 +1,8 @@
+// Jenkinsfile - identical in every terraform-google-* module repo; all logic lives in the shared library.
+@Library('slovink-terratest@v1') _
+
+terratestPipeline(
+    testProject          : 'slovink-terratest-int',   // GCP project used for integration tests
+    integrationTimeoutMin: 90,                        // GKE needs ~25 min; network ~5 min
+    lockLabel            : 'gcp-terratest-slot',      // limits parallel integration runs (quota)
+)
