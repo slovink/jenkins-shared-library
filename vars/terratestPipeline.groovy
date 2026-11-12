@@ -31,11 +31,11 @@ def call(Map cfg = [:]) {
 
         parameters {
             choice(name: 'SUITE', choices: ['auto', 'unit', 'integration', 'all'],
-                   description: 'auto = unit on every build, integration on main/tags/nightly or when requested')
+                   description: 'auto = static + unit on branches; full test (integration) on PRs, main, tags and nightly. integration/all = full test on this branch now.')
             string(name: 'TEST_CASE', defaultValue: '',
                    description: 'Run only this integration case from test.yml (by name)')
             booleanParam(name: 'SKIP_TEARDOWN', defaultValue: false,
-                   description: 'Keep infrastructure after the run for debugging (janitor deletes it later)')
+                   description: 'Keep the deployed infrastructure after the run to inspect it (terratest-janitor deletes it after 6h)')
         }
 
         // Nightly full integration run on main only
@@ -133,19 +133,18 @@ def isTimerBuild() {
     return !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
 }
 
-// Run integration on main, release tags, nightly timer, explicit parameter,
-// a PR labelled "run-integration", or a commit message containing [integration].
+// Run integration (real apply) on:
+//   - every pull request (full test before merge)
+//   - main, release tags and the nightly timer
+//   - any branch when asked: SUITE=integration|all, or a commit message containing [integration]
+// Plain branch pushes run static + unit only; SUITE=unit always skips integration.
 def shouldRunIntegration() {
     def s = suite()
     if (s in ['integration', 'all']) return true
     if (s == 'unit') return false
+    if (env.CHANGE_ID) return true                      // pull request
     if (env.BRANCH_NAME == 'main' || env.TAG_NAME) return true
     if (isTimerBuild()) return true
-    if (env.CHANGE_ID) {
-        try {   // requires the "Pipeline: GitHub" plugin
-            if (pullRequest.labels.contains('run-integration')) return true
-        } catch (ignored) { }
-    }
     return sh(script: 'git log -1 --pretty=%B', returnStdout: true).contains('[integration]')
 }
 

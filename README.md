@@ -28,8 +28,16 @@ Copy `templates/module/Jenkinsfile` and `templates/module/Makefile` into the rep
 and `test/` (plan Section 4-7), and push. The `slovink` org folder discovers the repo automatically.
 
 Build parameters: `SUITE` (auto/unit/integration/all), `TEST_CASE`, `SKIP_TEARDOWN`.
-Integration runs on `main`, tags, the nightly timer, `SUITE=integration|all`, PRs labelled
-`run-integration`, or a commit message containing `[integration]`.
+
+| Build | Static + unit | Integration (real apply in GCP) |
+|---|---|---|
+| Push to any branch | automatic | only with `[integration]` in the commit message |
+| Any branch, **Build with Parameters** `SUITE=all` | yes | yes (add `SKIP_TEARDOWN` to keep what was deployed) |
+| **Pull request** (opened or updated) | automatic | **automatic**, on the PR merged with its target |
+| `main`, release tags, nightly | automatic | automatic |
+
+Integration runs are limited to 3 at a time by the `gcp-terratest-slot` lock; extra runs wait in the queue.
+Only PRs from branches in the same repo are built (not forks), because PR builds use the GCP credentials.
 
 Differences from the PDF: agents are Kubernetes pods (`inheritFrom 'terratest'`), not Docker, because
 Jenkins runs on GKE. Slack and E2E-trigger failures never fail the build. `SUITE` defaults to `auto` on
