@@ -79,7 +79,9 @@ def call(Map cfg = [:]) {
             stage('Integration (real apply)') {
                 when { expression { shouldRunIntegration() } }
                 steps {
-                    lock(label: lockLabel, quantity: 1) {
+                    // `resource: null` is required: the Declarative validator treats LockStep's
+                    // constructor arg `resource` as mandatory even when locking by label.
+                    lock(resource: null, label: lockLabel, quantity: 1) {
                         withGcp(itCred) {
                             withEnv(["TEST_CASE=${params.TEST_CASE ?: ''}",
                                      "SKIP_TEARDOWN=${params.SKIP_TEARDOWN ?: false}",
