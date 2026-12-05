@@ -1,5 +1,5 @@
 // Jenkinsfile - identical in every terraform-google-* module repo; all logic lives in the shared library.
-@Library('slovink-terratest@v1') _
+@Library('slovink-terratest@v2') _
 
 terratestPipeline(
     testProject          : 'slovink-terratest-int',   // GCP project used for integration tests
